@@ -11,7 +11,7 @@ publish = false
 # so their code keeps writing `slatedb::...` and no workspace needs a
 # [patch.crates-io] of its own.
 #
-# The fork's main = upstream slatedb main at 8c1c6c33 plus the patches listed
+# The fork's main = upstream slatedb main at 06717572 (0.18.1) plus the patches listed
 # in its PATCHES.md (numbered as there), pinned here by rev (each patch also
 # has its own branch for an upstream report, all pending). Upstream fixes
 # the two union-clone bugs behind vlpds partition.rs's merge regression tests
@@ -36,17 +36,23 @@ publish = false
 # 7. SafeSender: a send into a channel whose receiving task was dropped
 #    without a recorded close result (a runtime shut down under an open DB)
 #    returns BackgroundTaskCancelled instead of panicking.
-# 8. SplitCache::fetch_block/fetch_index clamp the loaded entry to its own
-#    allocation, as insert does: an uncompressed block was a slice of the
-#    HTTP read buffer and pinned all of it (vlRelay's seeds: ~1 GB uncounted).
 # 9. DbCache::weighted_size/split_weighted_size (bytes held, block vs meta
 #    for SplitCache) and a real FoyerCache::entry_count, for
 #    slatedb_cache_bytes / slatedb_cache_entries.
 # 10. DbBuilder::build doesn't wait for the in-process compactor to start:
 #    its fencing runs after build returns (an open: ~21 -> 10 sequential
 #    object-store round trips).
+# 11. slatedb::bulk::SortedRunWriter: sorted rows written once as one sorted
+#    run of a new database (vlDB bulk loads).
+# 12. DbBuilder::with_trusted_sst_index: checksummed SST indexes skip the
+#    flatbuffer verifier (vlDB cold reads).
+# 13. CachedObjectStore kept (upstream #2266 deleted it): vlpds --cache-dir,
+#    vlRelay's and delta's disk caches use it until they move to
+#    slatedb-mirror. Its API is deprecated upstream, so callers
+#    name it under #[allow(deprecated)].
+# Patch 8 (clamp fetched cache entries) is upstream as #2214.
 [dependencies]
 # zstd/lz4: SST block compression (vlpds --sst-compression, default zstd)
-slatedb = { git = "https://github.com/jazware/slatedb", rev = "08addd13a012741e3ada5bc78e83d5c2294f33e6", features = ["aws", "wal_disable", "zstd", "lz4"] }
+slatedb = { git = "https://github.com/jazware/slatedb", rev = "e93f7c0c2954f5d79c5d7ec418f30960c97d7a29", features = ["aws", "wal_disable", "zstd", "lz4"] }
 # the same rev, so slate-metrics' recorder and slatedb share one slatedb-common
-slatedb-common = { git = "https://github.com/jazware/slatedb", rev = "08addd13a012741e3ada5bc78e83d5c2294f33e6" }
+slatedb-common = { git = "https://github.com/jazware/slatedb", rev = "e93f7c0c2954f5d79c5d7ec418f30960c97d7a29" }
